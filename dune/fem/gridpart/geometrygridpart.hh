@@ -14,6 +14,7 @@
 #include <dune/fem/gridpart/common/metatwistutility.hh>
 #include <dune/fem/gridpart/idgridpart/indexset.hh>
 #include <dune/fem/gridpart/idgridpart/iterator.hh>
+#include <dune/fem/misc/hasboundaryintersection.hh>
 
 #include <dune/fem/gridpart/common/compositegeometry.hh>
 #include <dune/fem/gridpart/common/localfunctiongeometry.hh>
@@ -359,6 +360,21 @@ namespace Dune
       explicit EntitySearch ( const GridPartType &gridPart )
         : BaseType( gridPart )
       {}
+    };
+
+
+    // HasBoundaryIntersection for GeometryGridPart
+    // --------------------------------------------
+
+    // ask the host grid part, not the grid entity: on a FilteredGridPart the edge of the filter is a boundary
+    template< class GridFunction >
+    struct HasBoundaryIntersection< GeometryGridPart< GridFunction > >
+    {
+      using EntityType = typename GeometryGridPart< GridFunction >::template Codim< 0 >::EntityType;
+      static bool apply ( const EntityType &entity )
+      {
+        return HasBoundaryIntersection< typename GridFunction::GridPartType >::apply( entity.impl().hostEntity() );
+      }
     };
 
   } // namespace Fem
