@@ -48,6 +48,8 @@ def _plotPointData(fig, grid, solution, level=0, gridLines="black",
         xlim=None, ylim=None, clim=None, cmap=None, colorbar="vertical",
         triplot=False, logscale=False, ticks=11, allowNaN=False,
         *,
+        cbTicks=11, cbFormat=None, cbTickSize=10,
+        axisLabelSize=None, axisTickSize=None, axisFormat=None,
         partition=Partitions.all):
 
     if colorbar == True:
@@ -72,6 +74,14 @@ def _plotPointData(fig, grid, solution, level=0, gridLines="black",
         ax.set_xlim(xlim)
     if ylim:
         ax.set_ylim(ylim)
+    if axisTickSize is not None:
+        ax.tick_params(axis="both", labelsize=axisTickSize)
+    if axisLabelSize is not None:
+        ax.xaxis.label.set_size(axisLabelSize)
+        ax.yaxis.label.set_size(axisLabelSize)
+    if axisFormat:
+        ax.xaxis.set_major_formatter(axisFormat)
+        ax.yaxis.set_major_formatter(axisFormat)
 
     if not solution == None:
         if grid.dimGrid == 1 and grid.dimWorld == 1:
@@ -165,7 +175,7 @@ def _plotPointData(fig, grid, solution, level=0, gridLines="black",
                     pyplot.tricontourf(triangulation, data, cmap=cmap,
                             **logNorm,extend=extend,norm=norm)
                 if colorbar is not None:
-                    v = linspace(clim[0], clim[1], 10, endpoint=True)
+                    v = linspace(clim[0], clim[1], cbTicks, endpoint=True)
                     if not isinstance(colorbar,dict):
                         cbar = {}
                         cbar.setdefault("orientation",colorbar)
@@ -174,8 +184,12 @@ def _plotPointData(fig, grid, solution, level=0, gridLines="black",
                         cbar.setdefault("orientation","vertical")
                     cbar.setdefault("shrink",1.0)
                     cbar.setdefault("ticks",v)
+                    if cbFormat is not None:
+                        cbar.setdefault("format", cbFormat)
+
                     cbar = pyplot.colorbar(**cbar, fraction=0.046, pad=0.04)
-                    cbar.ax.tick_params(labelsize=10)
+                    cbar.ax.tick_params(labelsize=cbTickSize)
+                    fig.tight_layout()
         if contours is not None:
             contours.sort()
             pyplot.tricontour(triangulation, data, levels=contours,
@@ -191,11 +205,18 @@ def plotPointData(solution, figure=None, linewidth=0.2,
         block=globalBlock,
         logscale=False, ticks=11,
         *,
+        cbTicks=11, cbFormat="{x:.3g}", cbTickSize=10,
+        axisLabelSize=None, axisTickSize=None, axisFormat=None,
         figsize=None,
         gridView=None, partition=Partitions.all):
 
     # disabled by DUNEPY_DISABLE_PLOTTING
     if disable: return
+
+    if ticks != 11:
+        if cbTicks != 11:
+            raise ValueError("use either legacy 'ticks' or 'cbTicks', not both")
+        cbTicks = ticks
 
     if grid is not None:
         assert gridView is None, "do not pass in 'grid' and 'gridView' only use 'gridView'"
@@ -239,7 +260,10 @@ def plotPointData(solution, figure=None, linewidth=0.2,
                     vectors, onlyContours, contours, contourWidth, contourColor,
                     xlim, ylim, clim, cmap, colorbar, triplot,
                     logscale, ticks, allowNaN,
-                    partition=partition)
+                    partition=partition,
+                    cbTicks=cbTicks, cbFormat=cbFormat, cbTickSize=cbTickSize,
+                    axisLabelSize=axisLabelSize, axisTickSize=axisTickSize, axisFormat=axisFormat,
+                   )
 
     if newFig and block:
         pyplot.show(block=block)
