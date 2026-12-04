@@ -1,7 +1,5 @@
 from argparse import ArgumentParser
 import subprocess, os
-from pathlib import Path
-from dune.fem import _download_tutorial
 
 # note: the github actions will insert a
 # __pypi_dochash__ on top of this file
@@ -19,13 +17,9 @@ parserConfigure = subparsers.add_parser('reader',
                   help='Environment variable export needed for paraview to find reader')
 parserConfigure = subparsers.add_parser('readerpath',
                   help='Path to paraview file reader')
-parserTutorial = subparsers.add_parser( "tutorial",
-                  help="Copy the tutorial scripts and notebooks to a destination folder [fem_tutorial]")
-parserTutorial.add_argument(
-    "--destination",
-    default="fem_tutorial",
-    help="destination folder (default: ./fem_tutorial)",
-)
+parserConfigure = subparsers.add_parser('tutorial',
+                  help='Path to paraview file reader')
+
 args = parser.parse_args()
 
 if args.command == 'reader':
@@ -36,6 +30,39 @@ if args.command == 'reader':
 elif args.command == 'readerpath':
     file_path = os.path.join(os.path.abspath(os.path.dirname(__file__)), "reader")
     print(file_path)
-elif args.command == 'tutorial':
-    destination = Path(args.destination).expanduser().resolve()
-    _download_tutorial._download_tutorial(destination)
+else: # download tutorial
+    print("Downloading dune-fem tutorial examples, this will take a short time.")
+    commands=f'''
+    mkdir fem_tutorial
+    cd fem_tutorial
+
+    TMPNAME=`mktemp -d ./tmptutorial.XXXXXX`
+
+    # clone repo without history
+    git clone --quiet https://gitlab.dune-project.org/dune-fem/dune-fempy.git $TMPNAME
+    if [ $? -ne 0 ]; then
+      rm -rf $TMPNAME
+      git clone --quiet https://github.com/dune-project/dune-fempy.git $TMPNAME
+    fi
+    cd $TMPNAME
+    git checkout --quiet {_docHash}
+
+    cp doc/*.py doc/*.ipynb doc/*.hh doc/*.dgf doc/*.msh doc/*.asc ..
+    cd ../
+
+    rm -rf $TMPNAME
+    rm pandoc-formatting.py gitlab-formatting.py interpolation.py svg2pdf.py
+    '''
+    subprocess.check_output(commands, shell=True)
+
+    print("############################################################")
+    print("## The tutorial is now located in the 'fem_tutorial' folder.")
+    try:
+        import matplotlib
+    except ImportError:
+        print("## Note: some of the examples require the installation of 'matplotlib'.")
+    try:
+        import scipy
+    except ImportError:
+        print("## Note: some of the examples require the installation of 'scipy'.")
+    print("############################################################")
