@@ -75,6 +75,13 @@ namespace Dune
 
       GeometryType type () const { return localFunction().entity().type(); }
 
+      // the image of a simplex under an affine host geometry composed with a
+      // local function of order <= 1 is affine (relies on order() being correct)
+      bool affine () const
+      {
+        return type().isSimplex() && (localFunction().order() <= 1) && localFunction().geometry().affine();
+      }
+
       void bind ( const Entity &entity ) { localFunction_.bind( entity ); }
       void init ( const Entity &entity ) { bind( entity ); }
 

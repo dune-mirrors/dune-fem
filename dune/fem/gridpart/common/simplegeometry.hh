@@ -17,6 +17,24 @@
 namespace Dune
 {
 
+  namespace Impl
+  {
+
+    // HasAffine: does BasicGeometry provide bool affine() const?
+    template< class BasicGeometry, class = void >
+    struct SimpleGeometryHasAffine
+      : public std::false_type
+    {};
+
+    template< class BasicGeometry >
+    struct SimpleGeometryHasAffine< BasicGeometry, std::void_t< decltype( std::declval< const BasicGeometry & >().affine() ) > >
+      : public std::true_type
+    {};
+
+  } // namespace Impl
+
+
+
   // SimpleGeometry
   // --------------
 
@@ -54,7 +72,13 @@ namespace Dune
     int corners () const { return referenceElement().size( mydimension ); }
     GlobalCoordinate corner ( int i ) const { return global( referenceElement().position( i, mydimension ) ); }
 
-    bool affine () const { return false; }
+    bool affine () const
+    {
+      if constexpr( Impl::SimpleGeometryHasAffine< BasicGeometry >::value )
+        return BasicGeometry::affine();
+      else
+        return false;
+    }
 
     LocalCoordinate local ( const GlobalCoordinate &global ) const
     {
