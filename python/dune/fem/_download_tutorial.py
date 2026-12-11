@@ -19,8 +19,12 @@ LEGACY_EXCLUDE_SUFFIXES = {".rst"}
 
 
 def _tutorial_version():
-    return importlib.metadata.version("dune-fem")
-
+    try:
+        return importlib.metadata.version("dune-fem")
+    except importlib.metadata.PackageNotFoundError:
+        # check that dune-fem is present
+        import dune.fem
+        return "unstable"
 
 def _branch_exists(ref):
     result = subprocess.run(
@@ -147,7 +151,7 @@ def _download_tutorial(folder="fem_tutorial"):
             )
             _copy_legacy_files(doc, target)
 
-    print("############################################################")
+    print("###########################################################################")
     print(
         f"## The tutorial is now located in the '{folder}' folder."
     )
@@ -168,4 +172,4 @@ def _download_tutorial(folder="fem_tutorial"):
             "installation of 'scipy'."
         )
 
-    print("############################################################")
+    print("###########################################################################")
